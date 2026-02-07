@@ -1,7 +1,10 @@
+import os
+import logging
 from contextlib import asynccontextmanager
 from typing import Optional
-from fastapi import FastAPI, Depends, HTTPException, Query
+from fastapi import FastAPI, Depends, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 import json
 from datetime import datetime
@@ -9,6 +12,27 @@ from sqlalchemy import select, func as sql_func
 from dotenv import load_dotenv
 
 load_dotenv()
+
+# ─── Logging ─────────────────────────────────────────────────────────────────
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+    datefmt="%Y-%m-%d %H:%M:%S",
+)
+logger = logging.getLogger("postpilot")
+
+# ─── Env Validation ─────────────────────────────────────────────────────────
+
+def _validate_env():
+    if not os.getenv("GROK_API_KEY"):
+        logger.warning("GROK_API_KEY not set — content generation will fail")
+    if not os.getenv("TWITTER_API_KEY"):
+        logger.warning("TWITTER_API_KEY not set — Twitter service in stub mode")
+    if not os.getenv("LINKEDIN_ACCESS_TOKEN"):
+        logger.warning("LINKEDIN_ACCESS_TOKEN not set — LinkedIn service in stub mode")
+
+_validate_env()
 
 from backend.database.db import init_db, get_db  # noqa: E402
 from backend.models.database import Post  # noqa: E402
@@ -59,6 +83,17 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+# ─── Global Exception Handler ───────────────────────────────────────────────
+
+@app.exception_handler(Exception)
+async def global_exception_handler(request: Request, exc: Exception):
+    logger.error("Unhandled error on %s %s: %s", request.method, request.url.path, exc, exc_info=True)
+    return JSONResponse(
+        status_code=500,
+        content={"detail": "Internal server error"},
+    )
 
 
 # ─── Health ──────────────────────────────────────────────────────────────────
