@@ -81,7 +81,7 @@ async def publish_scheduled_post(post_id: int):
                     post.platform_post_id = urn
 
             post.status = "published"
-            post.published_at = datetime.utcnow()
+            post.published_at = datetime.now(tz=None)
             logger.info("Published post %d", post_id)
 
         except Exception as e:

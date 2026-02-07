@@ -245,7 +245,7 @@ async def publish_post_endpoint(req: PublishPostRequest, db: AsyncSession = Depe
                 post.platform_post_id = urn
 
         post.status = "published"
-        post.published_at = datetime.utcnow()
+        post.published_at = datetime.now(tz=None)
 
     except Exception as e:
         post.status = "failed"
@@ -280,7 +280,7 @@ async def refresh_analytics(post_id: int, db: AsyncSession):
     if existing:
         for k, v in metrics.items():
             setattr(existing, k, v)
-        existing.fetched_at = datetime.utcnow()
+        existing.fetched_at = datetime.now(tz=None)
     else:
         analytics = Analytics(post_id=post_id, **metrics)
         db.add(analytics)
