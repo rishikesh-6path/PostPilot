@@ -25,12 +25,15 @@ from backend.models.responses import (  # noqa: E402
     CalendarResponse,
 )
 from backend.services.grok_service import grok_service  # noqa: E402
+from backend.services.scheduler_service import start_scheduler, shutdown_scheduler  # noqa: E402
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await init_db()
+    start_scheduler()
     yield
+    shutdown_scheduler()
 
 
 app = FastAPI(
